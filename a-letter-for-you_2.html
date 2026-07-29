@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
+<title>A Letter For You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ============ TOKENS ============ */
+  :root{
+    --cream:#FBF3E7;
+    --blush:#F7E1DC;
+    --rose:#D98C96;
+    --rose-deep:#B85C68;
+    --plum:#3D1F2E;
+    --plum-deep:#241019;
+    --ink:#3A2430;
+    --gold:#C9A227;
+    --gold-soft:#E7CE8C;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{
+    margin:0; padding:0; height:100%;
+    font-family:'Quicksand', sans-serif;
+    background:var(--plum-deep);
+    color:var(--ink);
+    overflow:hidden;
+    touch-action:manipulation;
+  }
+  ::selection{ background:var(--rose); color:#fff; }
+
+  .stage{
+    position:fixed; inset:0;
+    width:100%; height:100dvh;
+    display:flex; align-items:center; justify-content:center;
+    padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
+    opacity:0; pointer-events:none;
+    transition: opacity .7s ease;
+  }
+  .stage.active{ opacity:1; pointer-events:auto; }
+
+  /* ============ SHARED: floating hearts/petals ============ */
+  .float-layer{ position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:1; }
+  .drift{
+    position:absolute; bottom:-40px; font-size:18px; opacity:0;
+    animation: drift-up linear forwards;
+    will-change: transform, opacity;
+  }
+  @keyframes drift-up{
+    0%{ transform:translateY(0) translateX(0) rotate(0deg); opacity:0; }
+    10%{ opacity:.9; }
+    90%{ opacity:.7; }
+    100%{ transform:translateY(-115vh) translateX(var(--dx,20px)) rotate(var(--rot,180deg)); opacity:0; }
+  }
+
+  /* ============ STAGE 1: INTRO ============ */
+  #intro{
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(201,162,39,0.16), transparent 60%),
+      radial-gradient(ellipse at 50% 100%, rgba(217,140,150,0.18), transparent 55%),
+      var(--plum-deep);
+    flex-direction:column; gap:28px; text-align:center; z-index:2;
+  }
+  .stars{ position:absolute; inset:0; z-index:0; }
+  .star{
+    position:absolute; width:3px; height:3px; border-radius:50%;
+    background:var(--gold-soft); opacity:.5;
+    animation: twinkle 2.6s ease-in-out infinite;
+  }
+  @keyframes twinkle{ 0%,100%{ opacity:.15; } 50%{ opacity:.85; } }
+
+  .seal-glow{
+    position:relative; width:120px; height:120px; z-index:1;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:50%;
+    background: radial-gradient(circle, var(--rose) 0%, var(--rose-deep) 60%, transparent 72%);
+    box-shadow: 0 0 40px 8px rgba(217,140,150,0.45);
+    animation: pulse-glow 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse-glow{
+    0%,100%{ transform:scale(1); box-shadow:0 0 40px 8px rgba(217,140,150,0.45); }
+    50%{ transform:scale(1.08); box-shadow:0 0 62px 16px rgba(217,140,150,0.65); }
+  }
+  .seal-glow svg{ width:52px; height:52px; }
+
+  #intro h1{
+    font-family:'Cormorant Garamond', serif;
+    font-style:italic; font-weight:500;
+    font-size: clamp(24px, 6.5vw, 34px);
+    color: var(--cream);
+    letter-spacing:.02em;
+    margin:0; z-index:1;
+    opacity:0;
+    animation: fade-in-up 1s ease forwards .9s;
+  }
+  #intro p.sub{
+    color: rgba(251,243,231,0.65);
+    font-size:14px; letter-spacing:.06em; text-transform:uppercase;
+    margin:0; z-index:1;
+    opacity:0;
+    animation: fade-in-up 1s ease forwards 1.5s;
+  }
+  @keyframes fade-in-up{ from{ opacity:0; transform:translateY(10px);} to{ opacity:1; transform:translateY(0);} }
+
+  .tap-hint{
+    margin-top:8px; z-index:1; color: var(--gold-soft);
+    font-size:13px; letter-spacing:.08em; text-transform:uppercase;
+    opacity:0; animation: fade-in-up 1s ease forwards 2.6s, blink-soft 1.8s ease-in-out infinite 3.6s;
+  }
+  @keyframes blink-soft{ 0%,100%{opacity:.9;} 50%{opacity:.35;} }
+
+  .flash{
+    position:fixed; inset:0; background:#fff; z-index:50;
+    opacity:0; pointer-events:none;
+  }
+  .flash.go{ animation: flash-pop .5s ease-out forwards; }
+  @keyframes flash-pop{ 0%{opacity:0;} 15%{opacity:1;} 100%{opacity:0;} }
+
+  /* ============ STAGE 2: LOCK ============ */
+  #lock{
+    background: linear-gradient(180deg, var(--blush), var(--cream));
+    flex-direction:column; gap:22px; z-index:2;
+  }
+  .envelope-wrap{ position:relative; width:min(78vw, 300px); aspect-ratio:1/0.7; }
+  .envelope-body{
+    position:absolute; inset:0;
+    background: linear-gradient(160deg, #fff 0%, #FBEEE4 100%);
+    border-radius:10px;
+    box-shadow: 0 18px 36px -12px rgba(61,31,46,0.35);
+  }
+  .envelope-flap{
+    position:absolute; top:0; left:0; right:0; height:58%;
+    background: linear-gradient(160deg, #FDF6EF 0%, #F3DFD2 100%);
+    clip-path: polygon(0 0, 100% 0, 50% 92%);
+    transform-origin: top center;
+    border-radius:10px 10px 0 0;
+    transition: transform .9s cubic-bezier(.6,-0.2,.3,1.3);
+  }
+  #lock.unlocking .envelope-flap{ transform: rotateX(180deg) translateY(-4px); }
+
+  .wax-seal{
+    position:absolute; top:calc(58% - 26px); left:50%; transform:translateX(-50%);
+    width:52px; height:52px; border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, var(--rose) 0%, var(--rose-deep) 70%);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.25), inset 0 0 0 2px rgba(255,255,255,0.15);
+    display:flex; align-items:center; justify-content:center;
+    z-index:3;
+    transition: transform .5s ease, opacity .5s ease;
+  }
+  .wax-seal svg{ width:22px; height:22px; }
+  .wax-seal.half-l, .wax-seal.half-r{ display:none; }
+  #lock.unlocking .wax-seal.whole{ display:none; }
+  #lock.unlocking .wax-seal.half-l,
+  #lock.unlocking .wax-seal.half-r{ display:flex; }
+  #lock.unlocking .wax-seal.half-l{
+    clip-path: inset(0 50% 0 0);
+    animation: crack-left .6s ease forwards;
+  }
+  #lock.unlocking .wax-seal.half-r{
+    clip-path: inset(0 0 0 50%);
+    animation: crack-right .6s ease forwards;
+  }
+  @keyframes crack-left{ to{ transform:translate(calc(-50% - 22px), 14px) rotate(-25deg); opacity:0; } }
+  @keyframes crack-right{ to{ transform:translate(calc(-50% + 22px), 14px) rotate(25deg); opacity:0; } }
+
+  .lock-title{
+    font-family:'Cormorant Garamond', serif; font-weight:600;
+    font-size: clamp(21px, 5.5vw, 26px); color:var(--plum);
+    text-align:center; margin:2px 0 0;
+  }
+  .lock-sub{
+    font-size:13.5px; color:var(--rose-deep); text-align:center;
+    letter-spacing:.02em; margin:0; max-width:280px;
+  }
+  .lock-question{
+    font-family:'Dancing Script', cursive; font-weight:700;
+    font-size: clamp(24px, 7vw, 30px); color:var(--plum);
+    text-align:center; margin:0 0 8px;
+  }
+
+  .name-form{ width:min(84vw, 320px); display:flex; flex-direction:column; gap:14px; }
+  .name-input{
+    width:100%; padding:14px 12px; font-size:15px;
+    font-family:'Quicksand', sans-serif; font-weight:600;
+    border:none; border-bottom:2px solid var(--rose);
+    background:rgba(255,255,255,0.6); border-radius:10px 10px 0 0;
+    color:var(--plum); text-align:center;
+    outline:none;
+  }
+  .name-input::placeholder{ font-size:13px; font-weight:500; color:var(--rose-deep); opacity:.75; }
+  .name-input:focus{ border-color:var(--rose-deep); background:rgba(255,255,255,0.9); }
+  .name-input.shake{ animation: shake .4s ease; }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-8px);} 75%{transform:translateX(8px);} }
+
+  .unlock-btn{
+    width:100%; padding:15px; border:none; border-radius:14px;
+    background: linear-gradient(135deg, var(--rose), var(--rose-deep));
+    color:#fff; font-family:'Quicksand', sans-serif; font-weight:700;
+    font-size:15px; letter-spacing:.03em;
+    box-shadow: 0 10px 20px -8px rgba(184,92,104,0.6);
+    min-height:48px;
+  }
+  .unlock-btn:active{ transform:scale(.97); }
+
+  /* ============ STAGE 3: LETTER ============ */
+  #letter{
+    background: linear-gradient(180deg, var(--blush), var(--cream) 40%);
+    z-index:2; align-items:flex-start;
+    padding-top: calc(30px + var(--safe-top));
+  }
+  .paper{
+    width:100%; max-width:420px; margin:0 auto;
+    max-height: calc(100dvh - 60px - var(--safe-top) - var(--safe-bottom));
+    overflow-y:auto;
+    background: #FFFDF9;
+    border-radius:18px;
+    padding: 30px 24px 34px;
+    box-shadow: 0 24px 50px -20px rgba(61,31,46,0.4);
+    transform: translateY(60px); opacity:0;
+  }
+  #letter.active .paper{
+    animation: rise-in .9s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  @keyframes rise-in{ to{ transform:translateY(0); opacity:1; } }
+
+  .flourish{ text-align:center; color:var(--gold); font-size:20px; margin-bottom:6px; }
+  .greeting{
+    font-family:'Dancing Script', cursive; font-weight:700;
+    font-size: clamp(28px, 8vw, 36px); color:var(--rose-deep);
+    text-align:center; margin: 0 0 18px;
+  }
+  .letter-body p{
+    font-family:'Cormorant Garamond', serif;
+    font-size: clamp(17px, 4.6vw, 19px); line-height:1.7;
+    color:var(--ink); margin: 0 0 16px;
+  }
+  .signature{
+    font-family:'Dancing Script', cursive; font-weight:600;
+    font-size: clamp(24px, 7vw, 30px); color:var(--rose-deep);
+    text-align:right; margin-top:22px;
+  }
+  .heart-btn{
+    display:block; margin: 20px auto 0; width:44px; height:44px;
+    border:none; border-radius:50%; background:var(--rose);
+    color:#fff; font-size:18px; box-shadow: 0 8px 16px -6px rgba(184,92,104,0.6);
+  }
+  .heart-btn:active{ transform:scale(.9); }
+</style>
+</head>
+<body>
+
+<div class="flash" id="flash"></div>
+
+<!-- ============ STAGE 1: INTRO ============ -->
+<div class="stage active" id="intro">
+  <div class="stars" id="stars"></div>
+  <div class="seal-glow">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.7-10-9.3C.6 8.6 2.3 5 6 5c2.1 0 3.6 1.2 6 3.6C14.4 6.2 15.9 5 18 5c3.7 0 5.4 3.6 4 6.7C19.5 16.3 12 21 12 21z" fill="#fff"/></svg>
+  </div>
+  <h1>Your Aduu wants to<br>say something to you&hellip;</h1>
+  <p class="sub">it's been waiting for the right moment</p>
+  <p class="tap-hint">tap anywhere to open</p>
+</div>
+
+<!-- ============ STAGE 2: LOCK ============ -->
+<div class="stage" id="lock">
+  <div class="envelope-wrap">
+    <div class="envelope-body"></div>
+    <div class="envelope-flap"></div>
+    <div class="wax-seal whole">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.7-10-9.3C.6 8.6 2.3 5 6 5c2.1 0 3.6 1.2 6 3.6C14.4 6.2 15.9 5 18 5c3.7 0 5.4 3.6 4 6.7C19.5 16.3 12 21 12 21z" fill="#fff"/></svg>
+    </div>
+    <div class="wax-seal half-l"></div>
+    <div class="wax-seal half-r"></div>
+  </div>
+  <h2 class="lock-title">This letter only opens<br>for one person</h2>
+  <p class="lock-sub">Answer this to unlock it:</p>
+  <p class="lock-question">What are you for me??</p>
+  <form class="name-form" id="nameForm">
+    <input class="name-input" id="nameInput" type="text" placeholder="type your answer..." maxlength="40" autocomplete="off">
+    <button class="unlock-btn" type="submit">Unlock the letter</button>
+  </form>
+</div>
+
+<!-- ============ STAGE 3: LETTER ============ -->
+<div class="stage" id="letter">
+  <div class="float-layer" id="letterFloat"></div>
+  <div class="paper">
+    <div class="flourish">&#10084;</div>
+    <div class="greeting" id="greeting">Dear ,</div>
+    <div class="letter-body" id="letterBody"></div>
+    <div class="signature">&mdash; your Aduu</div>
+    <button class="heart-btn" id="heartBtn" aria-label="send love">&#10084;</button>
+  </div>
+</div>
+
+<script>
+/* ================= CONFIG — edit this section ================= */
+const CONFIG = {
+  // Paragraphs of the letter. Replace with your real message.
+  letterParagraphs: [
+    "Sakshuuu...myyy kuchupuchuuuu....my bachaaa...finallyyy aaj hugg keleee..apnn🥳❣️yrrrr truelyy yevdee bhariii vtt hoteee yrr tevaa...aniii tyanntrr pnnn jevaa labb madhee...pn bhaiii yevda khushhh hotaa na..you can't imagine....😅",
+    "mahitiyyy jaychyaa adhiiii khupp nervous hotooo miii...buttt tu bhetliii mg kahiii nahiii...aniii tulaa te sarvvv sngylaaa..excite hotchh yrr miii bhly mi chat vr sangitlee asel...aniiiii nantrr apn apliii bd bddd suruuu keliii...as we always do...je ki aplyala sangavv pn nahii lgtt😂...anii tya nantrrr....mg yrr tithhh apnn thamboooooo andd finallyyyyy we hug🥹🥹",
+    "sakshuuuuuuuu you know yessss hug karnee normachhhh ahee...but bhaiii yaaa velesss yrrr don minnn sathiii asss vttt...hoteee kayy yrr ankhiii kayyy....whattt elseee someone need likeee tevaaa....asss vtt hottteee tulaa yevdeee thank youuu manaveeee kiii bass....aniiiiii sodve pnnn nvteee...vttt likeee sakshuuu hii trr yrr mazichichh aheee hi kuthichh nahiii jnrr ahee...kitipn harshhh situation asuuu dee...everyone Will leavee me but myyy sakshuuu will never.....🥹",
+    "jevaa..apnn sodlelee...tevaa pnn yrr malaa sodvve nvtee vttt likee nantrr vttt hotee bss tuzyaa javal rahavvv...❣️🥰likee nantrr pn tuzyaa galyttt hath thevlaa..mi kadhiii kartt nahii butt tevaa zalelee bhaiii mzyytttt...cozzzz I justtt want toooo hold youuu forr meee...I justtt want you to be with mee....mayy be asee moment jatt last nahiii karttt manun aaj aplyaa kadee timee pn nvtaaa....😂",
+    "aniii you knowww tuuu vishakaaa....nantrrr asiii mulgii aheee jichyaaa vr mi yevdee premm krttoo...❣️ although it is platonic but it is..yrrr andd platonicccc love is purest form of lovee naa..mi tulaa tevaa pn mtleee hoteee but tevaaa as words nvtee Mazya kadee😂likee khrr balaa...youuu areee...special....and always caree for meee..",
+    "tu nehmiii malaaaa jevaa jarurt asliii ki 'aai' sarkhiii kaljiiiiiii ghetee pamperr kartee...❤️bahinnii sarkh bhandteee😂girlfriend sarkhhh stand gheteee...anddd muliii sakrhhh nehmiii maziii care karteee...☺️☺️",
+    "Anii mahityy mi tuzyaa smorr Chotaa mulgachhh banunnn jaatoooo aniii 😅andd things you do like treatinggg mee likee a babyyyy sakshuuu you don't knowww It breaksss mee in thousands off.... pieces...😭😭",
+    "and sakshuuu tu nehmiiii mntee naa ki mi tulaa marteee tr tulaa trass....hotaa kaa vaigree...yess obviously hotooo konala pn hoell but sakshuuu coz you aree malaa kahichh nahiii vttt... actually I likeddd itt when we do 'mastii'like thattt...",
+    "and sakshuuuu finallyy yrrr... Mahityyyy mi khup jsttt bollooo ahee but mi tulaa thankuuu ch manelll bhaiiiii...mi nehmiii manntooo but still...aniiii alsooo Always lovee youuuu balaa...❤️☺️🫶",
+  ],
+  // Optional: require her exact name to unlock. Leave as null to accept any non-empty name.
+  requiredName: null, // e.g. "Ananya" — case-insensitive match if set
+};
+/* ================================================================ */
+
+const introEl = document.getElementById('intro');
+const lockEl = document.getElementById('lock');
+const letterEl = document.getElementById('letter');
+const flash = document.getElementById('flash');
+const nameForm = document.getElementById('nameForm');
+const nameInput = document.getElementById('nameInput');
+const greeting = document.getElementById('greeting');
+const letterBody = document.getElementById('letterBody');
+
+// fill letter content
+letterBody.innerHTML = CONFIG.letterParagraphs.map(p => `<p>${p}</p>`).join('');
+
+// starfield
+const starsWrap = document.getElementById('stars');
+for (let i = 0; i < 26; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  s.style.left = Math.random() * 100 + '%';
+  s.style.top = Math.random() * 70 + '%';
+  s.style.animationDelay = (Math.random() * 2.5) + 's';
+  starsWrap.appendChild(s);
+}
+
+// floating hearts generator
+function spawnDrift(container, symbols, count, colorOpacity = 1) {
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'drift';
+      el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      el.style.left = Math.random() * 90 + 5 + '%';
+      el.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px');
+      el.style.setProperty('--rot', (Math.random() * 200 - 100) + 'deg');
+      el.style.fontSize = (14 + Math.random() * 12) + 'px';
+      el.style.animationDuration = (4 + Math.random() * 3) + 's';
+      el.style.opacity = colorOpacity;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 8000);
+    }, i * 220);
+  }
+}
+
+// ambient hearts on the letter page, looping gently
+function ambientLoop() {
+  spawnDrift(document.getElementById('letterFloat'), ['💗','🌸','✨'], 3);
+  setTimeout(ambientLoop, 3200);
+}
+
+// STAGE 1 -> 2
+let introDone = false;
+function openIntro() {
+  if (introDone) return;
+  introDone = true;
+  flash.classList.add('go');
+  setTimeout(() => {
+    introEl.classList.remove('active');
+    lockEl.classList.add('active');
+  }, 180);
+}
+introEl.addEventListener('click', openIntro);
+introEl.addEventListener('touchend', openIntro);
+
+// STAGE 2 -> 3
+nameForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = nameInput.value.trim();
+  if (!val) {
+    nameInput.classList.remove('shake');
+    void nameInput.offsetWidth;
+    nameInput.classList.add('shake');
+    nameInput.placeholder = "don't leave it blank...";
+    return;
+  }
+  if (CONFIG.requiredName && val.toLowerCase() !== CONFIG.requiredName.toLowerCase()) {
+    nameInput.classList.remove('shake');
+    void nameInput.offsetWidth;
+    nameInput.classList.add('shake');
+    nameInput.value = '';
+    nameInput.placeholder = "hmm, that's not quite right";
+    return;
+  }
+
+  greeting.textContent = `Dear ${val},`;
+  lockEl.classList.add('unlocking');
+  spawnDrift(lockEl, ['💖','💗','✨','🌸'], 10);
+
+  setTimeout(() => {
+    lockEl.classList.remove('active');
+    letterEl.classList.add('active');
+    ambientLoop();
+  }, 950);
+});
+
+// little tap-for-more-love interaction on the letter itself
+document.getElementById('heartBtn').addEventListener('click', () => {
+  spawnDrift(document.getElementById('letterFloat'), ['💗','💕','💖'], 8);
+});
+</script>
+</body>
+</html>
